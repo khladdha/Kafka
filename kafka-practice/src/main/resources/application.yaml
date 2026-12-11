@@ -1,0 +1,147 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: kafka-producer
+  datasource:
+    url: jdbc:mysql://localhost:3306/kafka_outbox_db
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  kafka:
+    # Confluent Cloud bootstrap server
+    bootstrap-servers: lkc-o3j9jo9.us-east-2.aws.public.confluent.cloud:9092
+
+    # Kafka security configuration
+    properties:
+      sasl.mechanism: PLAIN
+
+      sasl.jaas.config: "org.apache.kafka.common.security.plain.PlainLoginModule required username='D66IXKTN7P6VL35Y' password='cflti5COhiBNzcZwthipjOFa46ZjAtkZcZROqdSGHmJIxdAfQM3oWG/rpRWM6NvA';"
+
+      security.protocol: SASL_SSL
+
+      # Session timeout
+      session.timeout.ms: 45000
+
+      # Kafka client identifier
+      client.id: ccloud-springboot-client-b520877c-a210-4020-a286-ae7f08bdae7c
+
+      schema.registry.url: https://psrc-zv01y.northamerica-northeast2.gcp.confluent.cloud # schema registry --> Endpoint  ---> Public Endpoint
+
+      basic.auth.credentials.source: USER_INFO
+      basic.auth.user.info: 4Q2WPG2ZR2WAJ2ZZ:cflt7kVGeW6DbYwzu1qV5H/J2Nf0IPXLhXh84sPrufgXneBziZoRD/hV4ZyLGM1A # Api key --> Add key --> Select the key scope as Schema Registry
+
+      #This is useful when schemas are managed centrally by your team.
+      auto.register.schemas: true #Don't automatically register a new schema
+      json.fail.invalid.schema: true #Fetch and use the latest schema registered under the subject
+      
+      
+      batch.size: 65536                       # Maximum batch size per partition
+      
+      linger.ms: 5                            # Wait briefly to accumulate messages
+
+      # Compression
+      compression.type: lz4                   # Compress messages before sending
+
+      # Producer buffer
+      buffer.memory: 67108864                 # Memory allocated for producer buffering
+
+      # Timeouts
+      max.block.ms: 5000                      # Maximum time send can block waiting for metadata or buffer space
+
+    # Kafka producer configuration
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # Wait for all in-sync replicas to acknowledge
+      acks: all
+
+      # Allow retries for temporary failures
+      retries: 2147483647
+
+      properties:
+      # Enable idempotent producer
+        enable.idempotence: true
+
+      # Maximum time to deliver a message, including retries
+      delivery.timeout.ms: 30000   #120000 - 2 min
+
+      # Maximum time to wait for a broker response
+      request.timeout.ms: 30000    #30 sec 
+
+      # Wait before retrying
+      retry.backoff.ms: 1000       #1 sec
+
+      # Maximum in-flight requests per connection
+      max.in.flight.requests.per.connection: 5
+
+    consumer:
+      group-id: kafka-practice-consumer-group
+
+      # Start reading from the earliest message
+      # when this consumer group has no committed offset
+      auto-offset-reset: earliest
+
+      enable-auto-commit: false
+
+      # Deserializers
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+      # Consumer-specific properties
+      properties:
+        session.timeout.ms: 45000
+
+      listener:
+        ack-mode: record
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      kafkaPublisher:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,circuitbreakers
+app:
+  kafka:
+    topic: topic_0
+    dlt-topic: topic_1.dtl
+
+
+#key : CSKWAH4KNDCI6MGG
+#secrete: cfltFE81ersI6K+JauWeMQkva/YAPe8SAkKhk8JdqCNbv143J8ba58BotDaVzWGg
+#key name : kafka-practice-project
+#Key description: this key will be used to connect producer and consumer to kafka broker
+#Key expiration:No expiration
+#Associated account: Kalpesh
+#Scope: Kafka cluster: cluster_0
+
+
+#key : EDZ6DEOE6W5OYRSU
+#secrete: cfltRvz36eBSHiXgWPcSof404A9tuvDuC/Tzy2hINUCSP+M+J70qCRuNyjxRud4Q
+#key name : kafka-connect
+#Key description: this key will be used to connect producer and consumer to kafka broker
+#Key expiration:No expiration
+#Associated account: Kalpesh
+#Scope: Kafka cluster: cluster_0
+
